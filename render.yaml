@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: penalty-cup-rules-routines
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: APP_TIMEZONE
+        value: Asia/Baku
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
