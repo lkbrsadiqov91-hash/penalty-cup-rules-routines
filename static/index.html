@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1320" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Penalty Cup — Classroom Rules &amp; Routines (Grade 5)</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-ball" aria-hidden="true">⚽</div>
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">Penalty Cup</h1>
+          <div class="brand-sub" data-i18n="appSubtitle">Grade 5 • Rules &amp; Routines</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="lang-switcher" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" data-lang="en" type="button">EN English</button>
+          <button class="lang-btn" data-lang="az" type="button">AZ Azərbaycan</button>
+          <button class="lang-btn" data-lang="tr" type="button">TR Türkçe</button>
+        </div>
+        <button id="installAppBtn" class="icon-btn" type="button" style="border-color:rgba(251,191,36,0.45);color:var(--accent-gold);">📲 <span data-i18n="installAppBtn">Install App</span></button>
+        <button id="soundToggleBtn" class="icon-btn" type="button">🔊 <span data-i18n="soundOn">Sound On</span></button>
+      </div>
+    </div>
+
+    <!-- Live Microphone Classroom Noise Meter Bar -->
+    <div class="noise-bar-wrap">
+      <div class="noise-bar-inner">
+        <div class="noise-label-group">
+          <span>📢</span>
+          <span data-i18n="noiseTitle">Classroom Noise</span>
+          <span id="noiseStatusPill" class="noise-status-pill" data-i18n="noiseIdle">Mic Off</span>
+        </div>
+
+        <button id="noiseMicBtn" class="btn btn-secondary btn-sm" type="button">🎙️ Start Mic</button>
+
+        <div class="noise-meter-track" title="Live Noise Level">
+          <div id="noiseMeterFill" class="noise-meter-fill"></div>
+          <div id="noiseThresholdMarker" class="noise-threshold-marker"></div>
+        </div>
+        <div id="noiseReadout" class="noise-readout">0%</div>
+
+        <div class="noise-threshold-control">
+          <span data-i18n="noiseThreshold">Limit</span>:
+          <input id="noiseThresholdRange" type="range" min="0" max="100" value="65" aria-label="Noise threshold slider" />
+          <input id="noiseThresholdNumber" type="number" min="0" max="100" value="65" aria-label="Noise threshold percent" />%
+        </div>
+
+        <div class="noise-sim-wrap" title="Fallback slider if mic is blocked or unavailable">
+          <span data-i18n="noiseSim">Mic Fallback</span>:
+          <input id="noiseSimSlider" type="range" min="0" max="100" value="0" aria-label="Simulate noise level" />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Navigation -->
+  <nav class="main-nav" aria-label="Primary sections">
+    <button class="nav-tab active" data-view="daily" type="button">🏠 <span data-i18n="navDaily">Daily Home Shot</span></button>
+    <button class="nav-tab" data-view="duel" type="button">⚔️ <span data-i18n="navDuel">Classroom Duel</span></button>
+    <button class="nav-tab" data-view="ranking" type="button">🏆 <span data-i18n="navRanking">Annual Ranking</span></button>
+    <button class="nav-tab" data-view="teacher" type="button">👩‍🏫 <span data-i18n="navTeacher">Teacher Dashboard</span></button>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-container">
+    <!-- 1. DAILY HOME SHOT VIEW -->
+    <section id="view-daily" class="view-section">
+      <!-- Student Login Card -->
+      <div id="dailyLoginCard" class="card" style="max-width:540px;margin:0 auto;">
+        <h2 style="margin-top:0;" data-i18n="dailyHeroTitle">Student Login — Daily Home Shot</h2>
+        <p style="color:var(--text-muted);" data-i18n="dailyHeroSub">
+          Log in with the username and PIN/password from your teacher to take your 1 daily penalty shot!
+        </p>
+        <form id="studentLoginForm" class="stack">
+          <div>
+            <label class="label" for="studentUserInput" data-i18n="studentUserLbl">Student Username</label>
+            <input id="studentUserInput" class="input" type="text" autocomplete="username" required />
+          </div>
+          <div>
+            <label class="label" for="studentPassInput" data-i18n="studentPassLbl">PIN / Password</label>
+            <input id="studentPassInput" class="input" type="password" autocomplete="current-password" required />
+          </div>
+          <div id="studentLoginError" class="badge badge-red hidden"></div>
+          <button class="btn btn-primary" type="submit" data-i18n="loginBtn">Log In</button>
+        </form>
+      </div>
+
+      <!-- Logged-In Student Arena -->
+      <div id="dailyStudentArena" class="hidden stack">
+        <div class="card">
+          <div class="space-between">
+            <div>
+              <div class="row-wrap">
+                <h2 id="dailyStudentName" style="margin:0;">Student</h2>
+                <span id="dailyStudentUsername" class="code-chip">@student</span>
+              </div>
+              <div id="dailyStatusBadge" class="badge badge-green" style="margin-top:8px;">Today's Shot: READY!</div>
+            </div>
+            <button id="studentLogoutBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="logoutBtn">Log Out</button>
+          </div>
+
+          <div class="stat-grid" style="margin-top:14px;">
+            <div class="stat-box">
+              <div id="dailyStatGoals" class="stat-val">0</div>
+              <div class="stat-lbl" data-i18n="goalsLbl">Goals</div>
+            </div>
+            <div class="stat-box">
+              <div id="dailyStatAcc" class="stat-val">0%</div>
+              <div class="stat-lbl" data-i18n="accuracyLbl">Accuracy</div>
+            </div>
+            <div class="stat-box">
+              <div id="dailyStatRank" class="stat-val">#1</div>
+              <div class="stat-lbl" data-i18n="rankLbl">Rank</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="dailyUsedPanel" class="card hidden" style="text-align:center;">
+          <h3 id="dailyUsedMessage" style="margin-top:0;"></h3>
+          <p style="color:var(--text-muted);margin-bottom:8px;">
+            <span data-i18n="nextUnlockIn">Next daily shot unlocks in</span>:
+            <strong id="dailyCountdown" style="color:var(--accent-gold);font-size:1.15rem;">00:00:00</strong>
+          </p>
+          <div id="dailyUnlockTimeText" style="font-size:0.85rem;color:var(--text-muted);"></div>
+        </div>
+
+        <div id="dailyPlayGrid" class="grid-2 hidden">
+          <div class="card stack">
+            <div id="dailyPitchContainer"></div>
+            <div class="row-wrap space-between">
+              <label class="label" style="margin:0;" for="dailyFormatFilter" data-i18n="formatFilterLbl">Question Format</label>
+              <select id="dailyFormatFilter" class="select" style="width:auto;min-width:190px;">
+                <option value="all" data-i18n="fmtAll">All Formats</option>
+                <option value="typed" data-i18n="fmtTyped">Typed / Fill-in</option>
+                <option value="mcq" data-i18n="fmtMcq">Multiple Choice</option>
+                <option value="tf" data-i18n="fmtTf">True / False</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div id="dailyPreStart" class="stack" style="text-align:center;padding:24px 10px;">
+              <p style="color:var(--text-muted);margin:0;" data-i18n="readyPitch">Answer the Rules &amp; Routines question to shoot!</p>
+              <button id="dailyStartShotBtn" class="btn btn-gold" type="button" style="font-size:1.05rem;">⚽ <span data-i18n="takeDailyShotBtn">Step Up &amp; Shoot!</span></button>
+            </div>
+            <div id="dailyQuestionContainer" class="hidden"></div>
+          </div>
+        </div>
+
+        <!-- Student Daily Shot History -->
+        <div class="card">
+          <h3 style="margin-top:0;" data-i18n="historyTitle">Recent Daily Shot History</h3>
+          <div id="studentHistoryList" class="row-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. CLASSROOM DUEL VIEW -->
+    <section id="view-duel" class="view-section hidden stack">
+      <div id="duelSetupCard" class="card">
+        <h2 style="margin-top:0;" data-i18n="duelSetupTitle">2-Player Classroom Duel (5 Shots Each)</h2>
+        <p style="color:var(--text-muted);" data-i18n="duelSetupSub">
+          Choose 2 students (or enter custom names) for a head-to-head penalty shootout!
+        </p>
+
+        <div class="grid-2">
+          <div class="card-soft stack">
+            <label class="label" data-i18n="player1Lbl">Player 1 (Home)</label>
+            <select id="duelP1Select" class="select"></select>
+            <input id="duelP1Custom" class="input" type="text" />
+          </div>
+          <div class="card-soft stack">
+            <label class="label" data-i18n="player2Lbl">Player 2 (Away)</label>
+            <select id="duelP2Select" class="select"></select>
+            <input id="duelP2Custom" class="input" type="text" />
+          </div>
+        </div>
+
+        <div class="row-wrap space-between" style="margin-top:14px;">
+          <div class="row-wrap">
+            <label class="label" style="margin:0;" for="duelFormatFilter" data-i18n="formatFilterLbl">Question Format</label>
+            <select id="duelFormatFilter" class="select" style="width:auto;min-width:190px;">
+              <option value="all" data-i18n="fmtAll">All Formats</option>
+              <option value="typed" data-i18n="fmtTyped">Typed / Fill-in</option>
+              <option value="mcq" data-i18n="fmtMcq">Multiple Choice</option>
+              <option value="tf" data-i18n="fmtTf">True / False</option>
+            </select>
+          </div>
+          <button id="startDuelBtn" class="btn btn-primary" type="button">⚽ <span data-i18n="startDuelBtn">Kick Off 5-Shot Duel!</span></button>
+        </div>
+      </div>
+
+      <div id="duelArena" class="hidden stack">
+        <div class="duel-scoreboard">
+          <div id="duelP1Card" class="duel-player active-turn">
+            <div id="duelP1Name" class="duel-player-name">Player 1</div>
+            <div id="duelP1Dots" class="shot-dots"></div>
+          </div>
+          <div id="duelScoreCenter" class="duel-vs-score">0 : 0</div>
+          <div id="duelP2Card" class="duel-player">
+            <div id="duelP2Name" class="duel-player-name">Player 2</div>
+            <div id="duelP2Dots" class="shot-dots"></div>
+          </div>
+        </div>
+
+        <div id="duelTurnBanner" class="badge badge-gold" style="align-self:center;font-size:1rem;padding:8px 16px;"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div id="duelPitchContainer"></div>
+          </div>
+          <div class="card">
+            <div id="duelQuestionContainer"></div>
+            <div id="duelNextWrap" class="hidden" style="margin-top:12px;">
+              <button id="duelNextBtn" class="btn btn-gold" type="button" style="width:100%;">Next Shooter →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="duelSummaryCard" class="card hidden" style="text-align:center;">
+        <h2 style="margin-top:0;" data-i18n="duelSummaryTitle">Full Time! Match Celebration</h2>
+        <div id="duelWinnerHeadline" class="display-font" style="font-size:2rem;color:var(--accent-gold);margin:10px 0;"></div>
+        <div id="duelFinalScore" class="display-font" style="font-size:2.4rem;margin-bottom:14px;"></div>
+        <div class="row-wrap" style="justify-content:center;">
+          <button id="duelRematchBtn" class="btn btn-primary" type="button" data-i18n="rematchBtn">Play Rematch</button>
+          <button id="duelNewPlayersBtn" class="btn btn-secondary" type="button" data-i18n="newDuelBtn">Choose New Players</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ANNUAL RANKING VIEW -->
+    <section id="view-ranking" class="view-section hidden stack">
+      <div class="card">
+        <div class="space-between">
+          <div>
+            <h2 style="margin:0;" data-i18n="rankingTitle">Annual Season Ranking</h2>
+            <p style="color:var(--text-muted);margin:6px 0 0;" data-i18n="rankingSub">
+              Live shared class leaderboard across all devices. Launch a Showcase Penalty for any ranked student!
+            </p>
+          </div>
+          <button id="refreshRankingBtn" class="btn btn-secondary btn-sm" type="button">🔄 <span data-i18n="refreshBtn">Refresh</span></button>
+        </div>
+
+        <div id="rankingPodium" class="podium-grid" style="margin-top:16px;"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="colRank">Rank</th>
+                <th data-i18n="colStudent">Student</th>
+                <th data-i18n="colGoals">Goals</th>
+                <th data-i18n="colAccuracy">Shots / Acc</th>
+                <th data-i18n="colDaily">Today's Shot</th>
+                <th data-i18n="colShowcase">Showcase</th>
+              </tr>
+            </thead>
+            <tbody id="rankingTableBody"></tbody>
+          </table>
+        </div>
+        <div id="rankingEmpty" class="hidden" style="text-align:center;padding:24px;color:var(--text-muted);" data-i18n="noStudentsYet">
+          No students in this class yet. Log in as a Teacher to create student accounts!
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TEACHER DASHBOARD VIEW -->
+    <section id="view-teacher" class="view-section hidden stack">
+      <!-- Teacher Sign In / Register Card -->
+      <div id="teacherAuthCard" class="card" style="max-width:560px;margin:0 auto;">
+        <h2 style="margin-top:0;" data-i18n="teacherAuthTitle">Teacher Account</h2>
+        <p style="color:var(--text-muted);" data-i18n="teacherAuthSub">
+          Sign in or register a Teacher Account to create student logins, monitor daily shots, and manage multilingual questions.
+        </p>
+
+        <div class="subtabs">
+          <button id="teacherAuthTabLogin" class="subtab active" type="button" data-i18n="tabSignIn">Log In</button>
+          <button id="teacherAuthTabRegister" class="subtab" type="button" data-i18n="tabSignUp">Register</button>
+        </div>
+
+        <form id="teacherLoginForm" class="stack">
+          <div>
+            <label class="label" for="tLoginUser" data-i18n="teacherUserLbl">Teacher Username</label>
+            <input id="tLoginUser" class="input" type="text" required />
+          </div>
+          <div>
+            <label class="label" for="tLoginPass" data-i18n="teacherPassLbl">Password</label>
+            <input id="tLoginPass" class="input" type="password" required />
+          </div>
+          <div id="tLoginError" class="badge badge-red hidden"></div>
+          <button class="btn btn-blue" type="submit" data-i18n="signInBtn">Log In to Teacher Dashboard</button>
+        </form>
+
+        <form id="teacherRegisterForm" class="stack hidden">
+          <div>
+            <label class="label" for="tRegUser" data-i18n="teacherUserLbl">Teacher Username</label>
+            <input id="tRegUser" class="input" type="text" minlength="3" required />
+          </div>
+          <div>
+            <label class="label" for="tRegName" data-i18n="teacherNameLbl">Display Name</label>
+            <input id="tRegName" class="input" type="text" required />
+          </div>
+          <div>
+            <label class="label" for="tRegPass" data-i18n="teacherPassLbl">Password</label>
+            <input id="tRegPass" class="input" type="password" minlength="4" required />
+          </div>
+          <div id="tRegError" class="badge badge-red hidden"></div>
+          <button class="btn btn-primary" type="submit" data-i18n="signUpBtn">Create Teacher Account</button>
+        </form>
+      </div>
+
+      <!-- Authenticated Teacher Workspace -->
+      <div id="teacherWorkspace" class="hidden stack">
+        <div class="card space-between">
+          <div class="row-wrap">
+            <span class="badge badge-gold"><span data-i18n="loggedInAs">Teacher:</span> <strong id="teacherProfileLabel"></strong></span>
+            <div class="subtabs" style="margin:0;">
+              <button class="subtab active" data-ttab="students" type="button" data-i18n="tabStudents">Student Accounts</button>
+              <button class="subtab" data-ttab="questions" type="button" data-i18n="tabQuestions">Multilingual Questions</button>
+              <button class="subtab" data-ttab="settings" type="button" data-i18n="tabSettings">Class Settings</button>
+            </div>
+          </div>
+          <button id="teacherLogoutBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="logoutBtn">Log Out</button>
+        </div>
+
+        <!-- Subtab: Student Accounts -->
+        <div id="ttab-students" class="teacher-tab stack">
+          <div class="card stack">
+            <div class="space-between">
+              <h3 style="margin:0;" data-i18n="addStudentTitle">Create Student Accounts</h3>
+              <button id="loadDemoClassBtn" class="btn btn-gold btn-sm" type="button">✨ <span data-i18n="loadDemoBtn">Load Sample 5th Grade Class</span></button>
+            </div>
+            <div class="grid-2">
+              <form id="addSingleStudentForm" class="stack">
+                <input id="singleStudentName" class="input" type="text" required />
+                <div class="row-wrap">
+                  <input id="singleStudentUsername" class="input" style="flex:1;" type="text" />
+                  <input id="singleStudentPin" class="input" style="flex:1;" type="text" />
+                </div>
+                <button class="btn btn-primary" type="submit" data-i18n="addOneBtn">Create Student</button>
+              </form>
+              <form id="addBulkStudentsForm" class="stack">
+                <textarea id="bulkStudentNames" class="textarea" rows="3"></textarea>
+                <button class="btn btn-secondary" type="submit" data-i18n="addBulkBtn">Create Class List</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="colRank">Rank</th>
+                    <th data-i18n="colStudent">Student</th>
+                    <th data-i18n="colCredentials">Login &amp; PIN</th>
+                    <th data-i18n="colGoals">Goals</th>
+                    <th data-i18n="colAccuracy">Shots / Acc</th>
+                    <th data-i18n="colDaily">Today's Shot</th>
+                    <th data-i18n="colHistory">Recent Days</th>
+                    <th data-i18n="colActions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="teacherStudentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab: Multilingual Question Bank -->
+        <div id="ttab-questions" class="teacher-tab hidden stack">
+          <div class="card stack">
+            <h3 style="margin:0;" data-i18n="addQuestionTitle">Create / Edit A2 Rules &amp; Routines Question (EN / AZ / TR)</h3>
+            <p style="margin:0;color:var(--text-muted);font-size:0.86rem;" data-i18n="qLangFallbackHint">
+              Fill EN, AZ, and TR below (any blank field automatically falls back to a filled language).
+            </p>
+            <form id="questionForm" class="stack">
+              <input id="editQuestionId" type="hidden" value="" />
+              <div style="max-width:280px;">
+                <label class="label" for="qFormatInput" data-i18n="qFormatLbl">Answer Format</label>
+                <select id="qFormatInput" class="select">
+                  <option value="typed" data-i18n="fmtTyped">Typed / Fill-in</option>
+                  <option value="mcq" data-i18n="fmtMcq">Multiple Choice</option>
+                  <option value="tf" data-i18n="fmtTf">True / False</option>
+                </select>
+              </div>
+
+              <div class="lang-editor-grid">
+                <!-- EN Box -->
+                <div class="lang-editor-box">
+                  <span class="badge badge-blue">EN English</span>
+                  <input id="qTopicEn" class="input" type="text" placeholder="Topic (EN)" value="Classroom Rules" />
+                  <textarea id="qPromptEn" class="textarea" rows="2" placeholder="Question Prompt (EN)"></textarea>
+                  <div class="mcq-box-en hidden stack">
+                    <input class="input mcq-opt-en" type="text" placeholder="Option A (EN)" />
+                    <input class="input mcq-opt-en" type="text" placeholder="Option B (EN)" />
+                    <input class="input mcq-opt-en" type="text" placeholder="Option C (EN)" />
+                    <input class="input mcq-opt-en" type="text" placeholder="Option D (EN)" />
+                  </div>
+                  <input id="qCorrectEn" class="input q-correct-text" type="text" placeholder="Correct Answer (EN)" />
+                  <input id="qExplainEn" class="input" type="text" placeholder="Explanation (EN)" />
+                </div>
+
+                <!-- AZ Box -->
+                <div class="lang-editor-box">
+                  <span class="badge badge-gold">AZ Azərbaycan</span>
+                  <input id="qTopicAz" class="input" type="text" placeholder="Mövzu (AZ)" value="Sinif Qaydaları" />
+                  <textarea id="qPromptAz" class="textarea" rows="2" placeholder="Sual Mətni (AZ)"></textarea>
+                  <div class="mcq-box-az hidden stack">
+                    <input class="input mcq-opt-az" type="text" placeholder="Variant A (AZ)" />
+                    <input class="input mcq-opt-az" type="text" placeholder="Variant B (AZ)" />
+                    <input class="input mcq-opt-az" type="text" placeholder="Variant C (AZ)" />
+                    <input class="input mcq-opt-az" type="text" placeholder="Variant D (AZ)" />
+                  </div>
+                  <input id="qCorrectAz" class="input q-correct-text" type="text" placeholder="Doğru Cavab (AZ)" />
+                  <input id="qExplainAz" class="input" type="text" placeholder="İzah (AZ)" />
+                </div>
+
+                <!-- TR Box -->
+                <div class="lang-editor-box">
+                  <span class="badge badge-green">TR Türkçe</span>
+                  <input id="qTopicTr" class="input" type="text" placeholder="Konu (TR)" value="Sınıf Kuralları" />
+                  <textarea id="qPromptTr" class="textarea" rows="2" placeholder="Soru Metni (TR)"></textarea>
+                  <div class="mcq-box-tr hidden stack">
+                    <input class="input mcq-opt-tr" type="text" placeholder="Şık A (TR)" />
+                    <input class="input mcq-opt-tr" type="text" placeholder="Şık B (TR)" />
+                    <input class="input mcq-opt-tr" type="text" placeholder="Şık C (TR)" />
+                    <input class="input mcq-opt-tr" type="text" placeholder="Şık D (TR)" />
+                  </div>
+                  <input id="qCorrectTr" class="input q-correct-text" type="text" placeholder="Doğru Cevap (TR)" />
+                  <input id="qExplainTr" class="input" type="text" placeholder="Açıklama (TR)" />
+                </div>
+              </div>
+
+              <div id="qTfCorrectWrap" class="hidden" style="max-width:280px;">
+                <label class="label" for="qTfCorrectSelect" data-i18n="qCorrectLbl">Correct Answer</label>
+                <select id="qTfCorrectSelect" class="select">
+                  <option value="True" data-i18n="trueLbl">True</option>
+                  <option value="False" data-i18n="falseLbl">False</option>
+                </select>
+              </div>
+
+              <div class="row-wrap">
+                <button class="btn btn-primary" type="submit" data-i18n="saveQuestionBtn">Save Question</button>
+                <button id="cancelQuestionEditBtn" class="btn btn-secondary hidden" type="button" data-i18n="cancelEditBtn">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card stack">
+            <div class="row-wrap">
+              <select id="qFilterFormat" class="select" style="width:auto;">
+                <option value="all" data-i18n="fmtAll">All Formats</option>
+                <option value="typed" data-i18n="fmtTyped">Typed / Fill-in</option>
+                <option value="mcq" data-i18n="fmtMcq">Multiple Choice</option>
+                <option value="tf" data-i18n="fmtTf">True / False</option>
+              </select>
+              <input id="qFilterSearch" class="input" style="flex:1;min-width:200px;" type="text" />
+            </div>
+            <div id="teacherQuestionsList" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- Subtab: Class Settings -->
+        <div id="ttab-settings" class="teacher-tab hidden">
+          <div class="card stack" style="max-width:620px;">
+            <div>
+              <span class="label" data-i18n="cloudStatusLbl">Shared Database Backend</span>
+              <div id="settingsBackendBadge" class="badge badge-blue">...</div>
+            </div>
+            <div>
+              <span class="label" data-i18n="timezoneLbl">Daily Shot Reset Timezone</span>
+              <div id="settingsTimezoneText" style="font-weight:700;"></div>
+            </div>
+            <div>
+              <label class="label" for="teacherThresholdInput" data-i18n="noiseTitle">Classroom Noise Limit (%)</label>
+              <div class="row-wrap">
+                <input id="teacherThresholdInput" class="input" style="width:120px;" type="number" min="0" max="100" value="65" />
+                <button id="saveTeacherThresholdBtn" class="btn btn-primary" type="button" data-i18n="noiseSaveBtn">Save Limit</button>
+                <span id="teacherThresholdSaved" class="badge badge-green hidden" data-i18n="noiseSavedMsg">Noise threshold saved across all devices!</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Ranking Showcase Penalty Modal -->
+  <div id="showcaseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card stack">
+      <div class="space-between">
+        <div>
+          <h3 id="showcaseTitle" style="margin:0;">Showcase</h3>
+          <div id="showcaseModeNote" style="font-size:0.82rem;color:var(--accent-gold);margin-top:4px;"></div>
+        </div>
+        <button id="showcaseCloseBtn" class="btn btn-secondary btn-sm" type="button">✕</button>
+      </div>
+      <div id="showcasePitchContainer"></div>
+      <div id="showcaseQuestionContainer"></div>
+      <div id="showcaseDoneWrap" class="hidden" style="text-align:right;">
+        <button id="showcaseDoneBtn" class="btn btn-gold" type="button" data-i18n="showcaseDoneBtn">Back to Ranking</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA Install Instructions Modal -->
+  <div id="installModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card stack" style="max-width:480px;text-align:center;">
+      <div style="font-size:2.4rem;">📲⚽</div>
+      <h3 style="margin:0;" data-i18n="installModalTitle">Install Penalty Cup App</h3>
+      <p style="color:var(--text-muted);margin:0;line-height:1.5;" data-i18n="installModalBody">
+        You can install Penalty Cup directly onto your phone, tablet, or classroom computer.
+      </p>
+      <button id="installModalCloseBtn" class="btn btn-gold" type="button" data-i18n="installCloseBtn">Got it!</button>
+    </div>
+  </div>
+
+  <!-- Live Noise Alert Modal (Strictly in Active Language) -->
+  <div id="noiseAlertModal" class="noise-alert-modal hidden" role="alertdialog" aria-modal="true">
+    <div class="noise-alert-card">
+      <div style="font-size:3.2rem;">🤫🔊</div>
+      <div id="noiseAlertTitle" class="noise-alert-az">Please keep quiet in the classroom</div>
+      <div id="noiseAlertSub" class="noise-alert-local"></div>
+      <button id="noiseDismissBtn" class="btn btn-gold" type="button" data-i18n="noiseDismiss">Dismiss</button>
+    </div>
+  </div>
+
+  <script src="/static/js/i18n.js"></script>
+  <script src="/static/js/sound.js"></script>
+  <script src="/static/js/pitch.js"></script>
+  <script src="/static/js/noise-meter.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "Penalty Cup: Rules & Routines (Grade 5)",
+  "short_name": "Penalty Cup",
+  "description": "5th-grade educational football penalty shootout game for Classroom Rules and Routines.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08121f",
+  "theme_color": "#0b1320",
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
