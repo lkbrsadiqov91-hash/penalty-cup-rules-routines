@@ -87,6 +87,17 @@ class V3BackendAndPwaTests(unittest.TestCase):
         html = (ROOT_DIR / "static" / "index.html").read_text(encoding="utf-8")
         self.assertIn('rel="manifest" href="/manifest.json"', html)
         self.assertIn('id="installAppBtn"', html)
+        self.assertIn('id="noiseDeviceSelect"', html)
+        self.assertIn('id="noiseRawRms"', html)
+
+        noise_js = (ROOT_DIR / "static" / "js" / "noise-meter.js").read_text(encoding="utf-8")
+        self.assertIn("echoCancellation: false", noise_js)
+        self.assertIn("noiseSuppression: false", noise_js)
+        self.assertIn("autoGainControl: false", noise_js)
+        self.assertIn("fftSize = 1024", noise_js)
+        self.assertIn("smoothingTimeConstant = 0.25", noise_js)
+        self.assertIn("getFloatTimeDomainData", noise_js)
+        self.assertIn("enumerateDevices", noise_js)
 
     def test_02_default_noise_threshold_65_and_full_range(self):
         s = self.m.get_settings()

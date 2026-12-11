@@ -208,8 +208,27 @@ button, input, select, textarea {
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   font-size: 0.9rem;
-  min-width: 48px;
+  min-width: 44px;
   text-align: right;
+}
+
+.noise-raw-rms {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  background: rgba(8, 18, 31, 0.75);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 3px 7px;
+  font-variant-numeric: tabular-nums;
+}
+
+.noise-device-select {
+  width: auto;
+  max-width: 190px;
+  padding: 5px 8px;
+  font-size: 0.78rem;
+  border-radius: 9px;
 }
 
 .noise-threshold-control {

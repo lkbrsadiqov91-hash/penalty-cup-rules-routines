@@ -47,12 +47,14 @@
         </div>
 
         <button id="noiseMicBtn" class="btn btn-secondary btn-sm" type="button">🎙️ Start Mic</button>
+        <select id="noiseDeviceSelect" class="select noise-device-select hidden" aria-label="Microphone device"></select>
 
         <div class="noise-meter-track" title="Live Noise Level">
           <div id="noiseMeterFill" class="noise-meter-fill"></div>
           <div id="noiseThresholdMarker" class="noise-threshold-marker"></div>
         </div>
         <div id="noiseReadout" class="noise-readout">0%</div>
+        <span id="noiseRawRms" class="noise-raw-rms">RMS 0.000</span>
 
         <div class="noise-threshold-control">
           <span data-i18n="noiseThreshold">Limit</span>:

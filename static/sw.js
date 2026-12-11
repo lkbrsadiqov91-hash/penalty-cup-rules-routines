@@ -1,4 +1,4 @@
-const CACHE_NAME = "penalty-cup-v3";
+const CACHE_NAME = "penalty-cup-v4";
 const SHELL_ASSETS = [
   "/",
   "/manifest.json",
