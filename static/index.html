@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b1320" />
+  <meta name="theme-color" content="#0e7470" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Penalty Cup — Classroom Rules &amp; Routines (Grade 5)</title>
+  <title>Class Quest — Rules &amp; Routines Arena (Grade 5)</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png" />
@@ -19,10 +19,10 @@
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <div class="brand-ball" aria-hidden="true">⚽</div>
+        <div class="brand-ball" aria-hidden="true">🌟</div>
         <div>
-          <h1 class="brand-title" data-i18n="appTitle">Penalty Cup</h1>
-          <div class="brand-sub" data-i18n="appSubtitle">Grade 5 • Rules &amp; Routines</div>
+          <h1 class="brand-title" data-i18n="appTitle">Class Quest</h1>
+          <div class="brand-sub" data-i18n="appSubtitle">Grade 5 • Rules &amp; Routines Arena</div>
         </div>
       </div>
 
@@ -68,6 +68,10 @@
         </div>
       </div>
     </div>
+
+    <div id="offlineBanner" class="offline-banner hidden" data-i18n="offlineBanner">
+      Offline Mode — Cached Classroom Duel questions are available.
+    </div>
   </header>
 
   <!-- Main Navigation -->
@@ -84,9 +88,9 @@
     <section id="view-daily" class="view-section">
       <!-- Student Login Card -->
       <div id="dailyLoginCard" class="card" style="max-width:540px;margin:0 auto;">
-        <h2 style="margin-top:0;" data-i18n="dailyHeroTitle">Student Login — Daily Home Shot</h2>
+        <h2 style="margin-top:0;" data-i18n="dailyHeroTitle">Student Login — Daily Home Mission</h2>
         <p style="color:var(--text-muted);" data-i18n="dailyHeroSub">
-          Log in with the username and PIN/password from your teacher to take your 1 daily penalty shot!
+          Log in from any device with the username and PIN/password from your teacher to complete today's 1 Daily Mission!
         </p>
         <form id="studentLoginForm" class="stack">
           <div>
@@ -157,8 +161,8 @@
 
           <div class="card">
             <div id="dailyPreStart" class="stack" style="text-align:center;padding:24px 10px;">
-              <p style="color:var(--text-muted);margin:0;" data-i18n="readyPitch">Answer the Rules &amp; Routines question to shoot!</p>
-              <button id="dailyStartShotBtn" class="btn btn-gold" type="button" style="font-size:1.05rem;">⚽ <span data-i18n="takeDailyShotBtn">Step Up &amp; Shoot!</span></button>
+              <p style="color:var(--text-muted);margin:0;" data-i18n="readyArena">Answer the Rules &amp; Routines question to score +1 Star!</p>
+              <button id="dailyStartShotBtn" class="btn btn-gold" type="button" style="font-size:1.05rem;">🌟 <span data-i18n="takeDailyShotBtn">Start Daily Mission!</span></button>
             </div>
             <div id="dailyQuestionContainer" class="hidden"></div>
           </div>
@@ -175,9 +179,9 @@
     <!-- 2. CLASSROOM DUEL VIEW -->
     <section id="view-duel" class="view-section hidden stack">
       <div id="duelSetupCard" class="card">
-        <h2 style="margin-top:0;" data-i18n="duelSetupTitle">2-Player Classroom Duel (5 Shots Each)</h2>
+        <h2 style="margin-top:0;" data-i18n="duelSetupTitle">2-Player Classroom Duel (5 Rounds Each)</h2>
         <p style="color:var(--text-muted);" data-i18n="duelSetupSub">
-          Choose 2 students (or enter custom names) for a head-to-head penalty shootout!
+          Choose 2 students (or enter names) for a head-to-head classroom arena battle!
         </p>
 
         <div class="grid-2">
@@ -203,7 +207,7 @@
               <option value="tf" data-i18n="fmtTf">True / False</option>
             </select>
           </div>
-          <button id="startDuelBtn" class="btn btn-primary" type="button">⚽ <span data-i18n="startDuelBtn">Kick Off 5-Shot Duel!</span></button>
+          <button id="startDuelBtn" class="btn btn-primary" type="button">🌟 <span data-i18n="startDuelBtn">Start 5-Round Duel!</span></button>
         </div>
       </div>
 
@@ -253,7 +257,7 @@
           <div>
             <h2 style="margin:0;" data-i18n="rankingTitle">Annual Season Ranking</h2>
             <p style="color:var(--text-muted);margin:6px 0 0;" data-i18n="rankingSub">
-              Live shared class leaderboard across all devices. Launch a Showcase Penalty for any ranked student!
+              Live shared leaderboard across all devices &amp; networks. Launch a Featured Showcase Round for any ranked student!
             </p>
           </div>
           <button id="refreshRankingBtn" class="btn btn-secondary btn-sm" type="button">🔄 <span data-i18n="refreshBtn">Refresh</span></button>
@@ -504,7 +508,7 @@
     </section>
   </main>
 
-  <!-- Ranking Showcase Penalty Modal -->
+  <!-- Ranking Showcase Modal -->
   <div id="showcaseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card stack">
       <div class="space-between">
@@ -522,13 +526,33 @@
     </div>
   </div>
 
-  <!-- PWA Install Instructions Modal -->
+  <!-- PWA Install Modal (Android / Desktop + Visual iOS Safari Guide) -->
   <div id="installModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card stack" style="max-width:480px;text-align:center;">
-      <div style="font-size:2.4rem;">📲⚽</div>
-      <h3 style="margin:0;" data-i18n="installModalTitle">Install Penalty Cup App</h3>
-      <p style="color:var(--text-muted);margin:0;line-height:1.5;" data-i18n="installModalBody">
-        You can install Penalty Cup directly onto your phone, tablet, or classroom computer.
+    <div class="modal-card stack" style="max-width:500px;text-align:center;">
+      <div style="font-size:2.4rem;">📲🌟</div>
+      <h3 style="margin:0;" data-i18n="installModalTitle">Install Class Quest App</h3>
+      <p style="color:var(--text-muted);margin:0;line-height:1.5;" data-i18n="installModalSub">
+        Add Class Quest to your phone or computer home screen for instant full-screen access!
+      </p>
+
+      <div id="iosInstallGuide" class="ios-guide-steps">
+        <div style="font-weight:800;color:var(--accent-gold);font-size:0.88rem;">iPhone / iPad (Safari)</div>
+        <div class="ios-guide-step">
+          <span class="ios-step-num">1</span>
+          <span data-i18n="iosStep1">Tap the Share button (↑) at the bottom/top of Safari.</span>
+        </div>
+        <div class="ios-guide-step">
+          <span class="ios-step-num">2</span>
+          <span data-i18n="iosStep2">Scroll down and tap 'Add to Home Screen' (➕).</span>
+        </div>
+        <div class="ios-guide-step">
+          <span class="ios-step-num">3</span>
+          <span data-i18n="iosStep3">Tap 'Add' — Class Quest opens like a native app!</span>
+        </div>
+      </div>
+
+      <p id="desktopInstallHint" style="font-size:0.85rem;color:var(--text-muted);margin:0;" data-i18n="desktopInstallHint">
+        In Chrome or Edge, click the Install icon in the address bar or browser menu (⋮ → Install app).
       </p>
       <button id="installModalCloseBtn" class="btn btn-gold" type="button" data-i18n="installCloseBtn">Got it!</button>
     </div>
@@ -546,7 +570,7 @@
 
   <script src="/static/js/i18n.js"></script>
   <script src="/static/js/sound.js"></script>
-  <script src="/static/js/pitch.js"></script>
+  <script src="/static/js/arena.js"></script>
   <script src="/static/js/noise-meter.js"></script>
   <script src="/static/js/app.js"></script>
 </body>

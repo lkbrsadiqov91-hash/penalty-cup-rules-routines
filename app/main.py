@@ -23,7 +23,7 @@ from app.db import (
 
 store: BaseStore = create_store()
 
-app = FastAPI(title="Rules & Routines Penalty Cup API", version="2.0.0")
+app = FastAPI(title="Class Quest: Rules & Routines Arena API", version="3.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -353,6 +353,22 @@ def get_leaderboard(
     }
 
 
+@app.get("/api/questions/offline-pack")
+def get_offline_question_pack():
+    questions = store.list_questions(teacher_id=None)
+    return {
+        "questions": [
+            {
+                **_sanitize_question(q),
+                "correct_answer_i18n": q.get("correct_answer_i18n", {}),
+                "explanation_i18n": q.get("explanation_i18n", {}),
+            }
+            for q in questions
+            if q.get("is_default")
+        ],
+    }
+
+
 @app.get("/api/questions/random")
 def get_random_question(
     format: Optional[str] = Query(default="all"),
@@ -644,6 +660,11 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 @app.get("/")
 def serve_index():
     return FileResponse(str(STATIC_DIR / "index.html"))
+
+
+@app.get("/offline.html")
+def serve_offline():
+    return FileResponse(str(STATIC_DIR / "offline.html"))
 
 
 @app.get("/manifest.json")

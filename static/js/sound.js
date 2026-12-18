@@ -17,22 +17,22 @@ class SoundFX {
     return this.ctx;
   }
 
-  playKick() {
+  playLaunch() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(160, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(48, ctx.currentTime + 0.14);
-    gain.gain.setValueAtTime(0.32, ctx.currentTime);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(280, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.16);
     osc.connect(gain).connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.17);
   }
 
-  playGoal() {
+  playStarBurst() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const notes = [523.25, 659.25, 783.99, 1046.5];
@@ -40,7 +40,7 @@ class SoundFX {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "triangle";
-      const t = ctx.currentTime + i * 0.09;
+      const t = ctx.currentTime + i * 0.08;
       osc.frequency.setValueAtTime(freq, t);
       gain.gain.setValueAtTime(0.18, t);
       gain.gain.exponentialRampToValueAtTime(0.008, t + 0.28);
@@ -50,17 +50,17 @@ class SoundFX {
     });
   }
 
-  playSave() {
+  playShieldBlock() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
-    const notes = [330, 220];
+    const notes = [349.23, 261.63];
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "sawtooth";
-      const t = ctx.currentTime + i * 0.11;
+      osc.type = "triangle";
+      const t = ctx.currentTime + i * 0.1;
       osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.11, t);
+      gain.gain.setValueAtTime(0.14, t);
       gain.gain.exponentialRampToValueAtTime(0.008, t + 0.22);
       osc.connect(gain).connect(ctx.destination);
       osc.start(t);

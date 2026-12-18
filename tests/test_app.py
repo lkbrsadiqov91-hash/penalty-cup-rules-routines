@@ -70,9 +70,14 @@ class V3BackendAndPwaTests(unittest.TestCase):
     def test_01_pwa_assets_gitignore_and_3_languages(self):
         manifest = json.loads((ROOT_DIR / "static" / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["display"], "standalone")
+        self.assertIn("Class Quest", manifest["name"])
+        purposes = {ic.get("purpose") for ic in manifest["icons"]}
+        self.assertIn("maskable", purposes)
         self.assertTrue((ROOT_DIR / "static" / "sw.js").exists())
+        self.assertTrue((ROOT_DIR / "static" / "offline.html").exists())
         self.assertTrue((ROOT_DIR / "static" / "icons" / "icon-192.png").exists())
         self.assertTrue((ROOT_DIR / "static" / "icons" / "icon-512.png").exists())
+        self.assertTrue((ROOT_DIR / "static" / "icons" / "icon-maskable-512.png").exists())
         self.assertTrue((ROOT_DIR / "static" / "icons" / "apple-touch-icon.png").exists())
 
         gitignore = (ROOT_DIR / ".gitignore").read_text(encoding="utf-8")
@@ -87,8 +92,16 @@ class V3BackendAndPwaTests(unittest.TestCase):
         html = (ROOT_DIR / "static" / "index.html").read_text(encoding="utf-8")
         self.assertIn('rel="manifest" href="/manifest.json"', html)
         self.assertIn('id="installAppBtn"', html)
+        self.assertIn('id="iosInstallGuide"', html)
+        self.assertIn('id="offlineBanner"', html)
+        self.assertIn("arena.js", html)
+        self.assertNotIn("pitch.js", html)
         self.assertIn('id="noiseDeviceSelect"', html)
         self.assertIn('id="noiseRawRms"', html)
+
+        pack = self.m.get_offline_question_pack()
+        self.assertEqual(len(pack["questions"]), 24)
+        self.assertIn("correct_answer_i18n", pack["questions"][0])
 
         noise_js = (ROOT_DIR / "static" / "js" / "noise-meter.js").read_text(encoding="utf-8")
         self.assertIn("echoCancellation: false", noise_js)

@@ -209,7 +209,7 @@
               value="${escapeAttr(typedVal)}"
               placeholder="${escapeAttr(window.t("typeAnswerPlaceholder"))}"
               ${locked ? "disabled" : ""} required />
-            <button class="btn btn-primary" type="submit" ${locked ? "disabled" : ""}>⚽ ${window.t("shootBtn")}</button>
+            <button class="btn btn-primary" type="submit" ${locked ? "disabled" : ""}>🌟 ${window.t("shootBtn")}</button>
           </form>`;
       }
 
@@ -219,7 +219,7 @@
         html += `
           <div class="feedback-box ${resultData.is_correct ? "goal" : "save"}">
             <div style="font-weight:800;margin-bottom:4px;">
-              ${resultData.is_correct ? `⚽ ${window.t("goalHeadline")}` : `🧤 ${window.t("saveHeadline")}`}
+              ${resultData.is_correct ? `⭐ ${window.t("starHeadline")}` : `🛡️ ${window.t("shieldHeadline")}`}
             </div>
             ${!resultData.is_correct ? `<div><strong>${window.t("expectedAnswerLbl")}</strong> ${escapeHtml(expected)}</div>` : ""}
             ${explain ? `<div style="margin-top:4px;color:var(--text-muted);"><strong>${window.t("explanationLbl")}</strong> ${escapeHtml(explain)}</div>` : ""}
@@ -294,7 +294,12 @@
       localStorage.setItem("penalty_auth_token", data.token);
       applyStudentData(data);
       updateTeacherAuthUI();
-      await loadLeaderboard();
+      try {
+      const pack = await api("/api/questions/offline-pack");
+      cachedOfflineQuestions = pack.questions || [];
+    } catch (_err) {}
+
+    await loadLeaderboard();
     } catch (err) {
       errEl.textContent = err.message;
       errEl.classList.remove("hidden");
@@ -366,7 +371,7 @@
       usedPanel.classList.add("hidden");
       playGrid.classList.remove("hidden");
       if (!state.daily.pitch) {
-        state.daily.pitch = window.createPitchStage(
+        state.daily.pitch = window.createArenaStage(
           document.getElementById("dailyPitchContainer"),
           s.name
         );
@@ -383,8 +388,8 @@
       }
       const scored = state.daily.todayShot && state.daily.todayShot.scored_goal;
       document.getElementById("dailyUsedMessage").textContent = scored
-        ? `🎉 ${window.t("dailyUsedGoal")}`
-        : `🧤 ${window.t("dailyUsedMiss")}`;
+        ? `🌟 ${window.t("dailyUsedGoal")}`
+        : `🛡️ ${window.t("dailyUsedMiss")}`;
       if (state.daily.nextUnlockIso) {
         const dt = new Date(state.daily.nextUnlockIso);
         document.getElementById("dailyUnlockTimeText").textContent = `${window.t("unlocksAt")} (${dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`;
@@ -400,7 +405,7 @@
         .map(
           (h) => `
           <span class="badge ${h.scored_goal ? "badge-green" : "badge-red"}">
-            ${escapeHtml(h.shot_date)} • ${h.scored_goal ? `⚽ ${window.t("historyGoal")}` : `🧤 ${window.t("historySaved")}`}
+            ${escapeHtml(h.shot_date)} • ${h.scored_goal ? `⭐ ${window.t("historyGoal")}` : `🛡️ ${window.t("historySaved")}`}
           </span>`
         )
         .join("");
@@ -429,7 +434,7 @@
             lang: window.getLang(),
           }),
         });
-        state.daily.pitch.animateShot(res.is_correct);
+        state.daily.pitch.animateRound(res.is_correct);
         state.daily.student = res.student;
         state.daily.available = false;
         state.daily.todayShot = { scored_goal: res.scored_goal };
@@ -487,7 +492,7 @@
     document.getElementById("duelSetupCard").classList.add("hidden");
     document.getElementById("duelSummaryCard").classList.add("hidden");
     document.getElementById("duelArena").classList.remove("hidden");
-    state.duel.pitch = window.createPitchStage(
+    state.duel.pitch = window.createArenaStage(
       document.getElementById("duelPitchContainer"),
       "DUEL"
     );
@@ -525,7 +530,7 @@
       let html = "";
       for (let i = 0; i < 5; i++) {
         if (i < arr.length) {
-          html += `<span class="shot-dot ${arr[i] ? "goal" : "miss"}">${arr[i] ? "⚽" : "✕"}</span>`;
+          html += `<span class="shot-dot ${arr[i] ? "goal" : "miss"}">${arr[i] ? "⭐" : "🛡️"}</span>`;
         } else {
           html += `<span class="shot-dot">${i + 1}</span>`;
         }
@@ -559,22 +564,41 @@
     qBox.innerHTML = `<p style="color:var(--text-muted);">${window.t("loadingQuestion")}</p>`;
 
     const exclude = state.duel.usedQuestionIds.join(",");
-    const { question } = await api(
-      `/api/questions/random?format=${encodeURIComponent(state.duel.format)}&exclude=${encodeURIComponent(exclude)}`
-    );
+    let question = null;
+    try {
+      const data = await api(
+        `/api/questions/random?format=${encodeURIComponent(state.duel.format)}&exclude=${encodeURIComponent(exclude)}`
+      );
+      question = data.question;
+    } catch (_err) {
+      question = pickOfflineQuestion(state.duel.format, state.duel.usedQuestionIds);
+    }
+    if (!question) {
+      qBox.innerHTML = `<p style="color:var(--text-muted);">${window.t("offlineBanner")}</p>`;
+      return;
+    }
     state.duel.usedQuestionIds.push(question.id);
     if (state.duel.usedQuestionIds.length > 20) state.duel.usedQuestionIds.shift();
 
     mountQuestionCard("duel", qBox, question, async (submittedAnswer) => {
-      const res = await api("/api/shot/check", {
-        method: "POST",
-        body: JSON.stringify({
-          question_id: question.id,
-          submitted_answer: submittedAnswer,
-          lang: window.getLang(),
-        }),
-      });
-      state.duel.pitch.animateShot(res.is_correct);
+      let res = null;
+      try {
+        res = await api("/api/shot/check", {
+          method: "POST",
+          body: JSON.stringify({
+            question_id: question.id,
+            submitted_answer: submittedAnswer,
+            lang: window.getLang(),
+          }),
+        });
+      } catch (_err) {
+        res = evaluateOfflineQuestion(question, submittedAnswer, window.getLang());
+      }
+      if (!res) {
+        alert(window.t("offlineBanner"));
+        return null;
+      }
+      state.duel.pitch.animateRound(res.is_correct);
       if (state.duel.turnIndex % 2 === 0) {
         state.duel.p1Shots.push(res.is_correct);
         state.duel.pitch.setStreak(computeStreak([...state.duel.p1Shots].reverse()));
@@ -648,7 +672,7 @@
         <div class="podium-card ${i === 0 ? "rank-1" : ""}">
           <div style="font-size:1.7rem;">${medals[i]}</div>
           <div style="font-weight:800;font-size:1.05rem;margin:4px 0;">${escapeHtml(r.name)}</div>
-          <div class="stat-val" style="font-size:1.4rem;">⚽ ${r.season_goals}</div>
+          <div class="stat-val" style="font-size:1.4rem;">⭐ ${r.season_goals}</div>
           <div style="font-size:0.8rem;color:var(--text-muted);">${r.accuracy}% (${r.season_attempts})</div>
         </div>`
       )
@@ -658,7 +682,7 @@
       .map((r) => {
         let statusBadge = `<span class="badge badge-blue">${window.t("statusAvailable")}</span>`;
         if (r.daily_status === "scored") {
-          statusBadge = `<span class="badge badge-green">⚽ ${window.t("statusScored")}</span>`;
+          statusBadge = `<span class="badge badge-green">⭐ ${window.t("statusScored")}</span>`;
         } else if (r.daily_status === "missed") {
           statusBadge = `<span class="badge badge-red">${window.t("statusMissed")}</span>`;
         }
@@ -666,7 +690,7 @@
           <tr>
             <td><strong>#${r.rank}</strong></td>
             <td><strong>${escapeHtml(r.name)}</strong></td>
-            <td><strong style="color:var(--accent-gold);">⚽ ${r.season_goals}</strong></td>
+            <td><strong style="color:var(--accent-gold);">⭐ ${r.season_goals}</strong></td>
             <td>${r.season_attempts} (${r.accuracy}%)</td>
             <td>${statusBadge}</td>
             <td>
@@ -697,7 +721,7 @@
       ? window.t("showcaseCountSeason")
       : window.t("showcasePracticeOnly");
 
-    state.showcase.pitch = window.createPitchStage(
+    state.showcase.pitch = window.createArenaStage(
       document.getElementById("showcasePitchContainer"),
       `#${student.rank} ${student.name}`
     );
@@ -716,9 +740,14 @@
           count_towards_season: isTeacherOwner,
         }),
       });
-      state.showcase.pitch.animateShot(res.is_correct);
+      state.showcase.pitch.animateRound(res.is_correct);
       document.getElementById("showcaseDoneWrap").classList.remove("hidden");
-      await loadLeaderboard();
+      try {
+      const pack = await api("/api/questions/offline-pack");
+      cachedOfflineQuestions = pack.questions || [];
+    } catch (_err) {}
+
+    await loadLeaderboard();
       return res;
     });
   }
@@ -844,14 +873,14 @@
       .map((s) => {
         const badge =
           s.daily_status === "scored"
-            ? `<span class="badge badge-green">⚽ ${window.t("statusScored")}</span>`
+            ? `<span class="badge badge-green">⭐ ${window.t("statusScored")}</span>`
             : s.daily_status === "missed"
             ? `<span class="badge badge-red">${window.t("statusMissed")}</span>`
             : `<span class="badge badge-blue">${window.t("statusAvailable")}</span>`;
 
         const histDots = (s.recent_history || [])
           .slice(0, 5)
-          .map((h) => `<span title="${escapeAttr(h.shot_date)}">${h.scored_goal ? "⚽" : "🧤"}</span>`)
+          .map((h) => `<span title="${escapeAttr(h.shot_date)}">${h.scored_goal ? "⭐" : "🛡️"}</span>`)
           .join(" ") || "—";
 
         const credsText = `${s.username} / ${s.pin_code}`;
@@ -1146,10 +1175,74 @@
     setTimeout(() => savedBadge.classList.add("hidden"), 2500);
   });
 
-  // --- PWA Install & Service Worker ---
+  // --- PWA Install, iOS Safari Guide & Offline Pack ---
   let deferredInstallPrompt = null;
+  let cachedOfflineQuestions = [];
   const installBtn = document.getElementById("installAppBtn");
   const installModal = document.getElementById("installModal");
+  const offlineBanner = document.getElementById("offlineBanner");
+
+  function isIosDevice() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  function normalizeOfflineText(raw) {
+    return String(raw ?? "")
+      .replace(/İ/g, "i")
+      .replace(/\u0307/g, "")
+      .replace(/[’‘`]/g, "'")
+      .trim()
+      .toLowerCase()
+      .replace(/[.,!?;:"'()\[\]{}\-_/\\]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function evaluateOfflineQuestion(q, submittedAnswer, lang) {
+    if (!q || !q.correct_answer_i18n) return null;
+    const expRaw = String(window.pickI18n(q.correct_answer_i18n, ""));
+    let isCorrect = false;
+    if (q.format === "tf" || q.format === "mcq") {
+      isCorrect = normalizeOfflineText(submittedAnswer) === normalizeOfflineText(expRaw);
+    } else {
+      const sub = normalizeOfflineText(submittedAnswer);
+      const variants = expRaw.split("|").map((v) => normalizeOfflineText(v)).filter(Boolean);
+      isCorrect = Boolean(sub) && variants.includes(sub);
+    }
+    const expected_answer_i18n = {};
+    ["en", "az", "tr"].forEach((code) => {
+      const raw = String(q.correct_answer_i18n?.[code] || expRaw);
+      expected_answer_i18n[code] = q.format === "typed" ? raw.split("|")[0].trim() : raw;
+    });
+    return {
+      is_correct: isCorrect,
+      scored_goal: isCorrect,
+      expected_answer_i18n,
+      explanation_i18n: q.explanation_i18n || {},
+    };
+  }
+
+  function pickOfflineQuestion(fmt, excludeIds = []) {
+    if (!cachedOfflineQuestions.length) return null;
+    let pool = cachedOfflineQuestions;
+    if (fmt && fmt !== "all") {
+      const byFmt = pool.filter((q) => q.format === fmt);
+      if (byFmt.length) pool = byFmt;
+    }
+    const filtered = pool.filter((q) => !excludeIds.includes(q.id));
+    const finalPool = filtered.length ? filtered : pool;
+    return finalPool[Math.floor(Math.random() * finalPool.length)] || null;
+  }
+
+  function syncOnlineStatus() {
+    if (offlineBanner) {
+      offlineBanner.classList.toggle("hidden", navigator.onLine);
+    }
+  }
+  window.addEventListener("online", syncOnlineStatus);
+  window.addEventListener("offline", syncOnlineStatus);
+  syncOnlineStatus();
 
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
@@ -1161,11 +1254,17 @@
   });
 
   installBtn.addEventListener("click", async () => {
-    if (deferredInstallPrompt) {
+    if (deferredInstallPrompt && !isIosDevice()) {
       deferredInstallPrompt.prompt();
       await deferredInstallPrompt.userChoice.catch(() => {});
       deferredInstallPrompt = null;
     } else {
+      const iosBox = document.getElementById("iosInstallGuide");
+      const deskHint = document.getElementById("desktopInstallHint");
+      if (iosBox && deskHint) {
+        iosBox.classList.toggle("hidden", !isIosDevice());
+        deskHint.classList.toggle("hidden", isIosDevice());
+      }
       installModal.classList.remove("hidden");
     }
   });
@@ -1239,6 +1338,11 @@
         localStorage.removeItem("penalty_auth_token");
       }
     }
+
+    try {
+      const pack = await api("/api/questions/offline-pack");
+      cachedOfflineQuestions = pack.questions || [];
+    } catch (_err) {}
 
     await loadLeaderboard();
     syncQuestionFormFields();

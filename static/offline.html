@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class Quest — Offline Mode</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #123154, #08121f);
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      max-width: 520px;
+      background: #101f33;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 20px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    h1 { margin: 8px 0; font-size: 1.5rem; color: #fbbf24; }
+    p { color: #9fb3cc; line-height: 1.55; }
+    .btn {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 11px 20px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #0d9488);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div style="font-size:3rem;">📡✨</div>
+    <h1>Class Quest: Offline Mode</h1>
+    <p>
+      You are currently offline. Live teacher sync, Daily Home Mission submission, and Annual Rankings need an internet connection.
+    </p>
+    <p style="font-size:0.9rem;">
+      Hazırda internet yoxdur. Canlı sinif sinxronizasiyası və İllik Sıralama üçün internet bağlantısı lazımdır.
+    </p>
+    <button class="btn" onclick="window.location.href='/'">🔄 Retry / Yenidən yoxla</button>
+  </div>
+</body>
+</html>
