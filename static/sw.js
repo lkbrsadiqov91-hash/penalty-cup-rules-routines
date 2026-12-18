@@ -1,4 +1,4 @@
-const CACHE_NAME = "class-quest-arena-v6";
+const CACHE_NAME = "class-quest-arena-v7";
 const SHELL_ASSETS = [
   "/",
   "/manifest.json",

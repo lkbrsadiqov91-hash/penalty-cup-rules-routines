@@ -200,13 +200,23 @@ window.createArenaStage = function (containerEl, badgeText = "") {
       if (halo) halo.setAttribute("opacity", isLit ? "1" : "0");
       if (star) star.setAttribute("opacity", isLit ? "1" : "0");
       if (icon) icon.setAttribute("opacity", isLit ? "0.18" : "1");
-      if (dot) dot.classList.toggle("lit", isLit);
+      if (dot) {
+        dot.classList.toggle("lit", isLit);
+        if (isLit) dot.classList.remove("active");
+      }
     });
 
     containerEl.querySelectorAll(".aim-pill").forEach((pill) => {
       const zk = pill.dataset.zone;
       const isLit = litZones.includes(zk);
       pill.classList.toggle("lit", isLit);
+      pill.disabled = isLit && litZones.length < 5;
+      if (isLit) {
+        pill.classList.remove("active");
+        pill.title = window.t("crystalAlreadyLit");
+      } else {
+        pill.title = "";
+      }
       const baseText = window.t(labelKeyMap[zk]);
       pill.textContent = isLit ? `⭐ ${baseText}` : baseText;
     });
@@ -214,35 +224,38 @@ window.createArenaStage = function (containerEl, badgeText = "") {
 
   function selectZone(zoneKey) {
     if (!ZONES[zoneKey]) return;
+    if (litZones.includes(zoneKey) && litZones.length < 5) {
+      return;
+    }
     selectedZone = zoneKey;
     const z = ZONES[zoneKey];
     reticle.innerHTML = `<circle cx="${z.tx}" cy="${z.ty}" r="24" fill="none" stroke="#fde047" stroke-width="2.5" stroke-dasharray="5 3"/>`;
-    reticle.setAttribute("opacity", "0.95");
+    reticle.setAttribute("opacity", litZones.length >= 5 ? "0" : "0.95");
     containerEl.querySelectorAll(".aim-zone-dot").forEach((d) => {
-      d.classList.toggle("active", d.dataset.zone === zoneKey);
+      d.classList.toggle("active", d.dataset.zone === zoneKey && !litZones.includes(zoneKey));
     });
     containerEl.querySelectorAll(".aim-pill").forEach((p) => {
-      p.classList.toggle("active", p.dataset.zone === zoneKey);
+      p.classList.toggle("active", p.dataset.zone === zoneKey && !litZones.includes(zoneKey));
     });
   }
 
   function autoPickNextUnlit() {
     if (litZones.includes(selectedZone)) {
       const nextUnlit = ZONE_ORDER.find((z) => !litZones.includes(z));
-      if (nextUnlit) selectZone(nextUnlit);
+      if (nextUnlit) {
+        selectZone(nextUnlit);
+      } else {
+        reticle.setAttribute("opacity", "0");
+      }
     }
   }
 
   containerEl.querySelectorAll(".aim-zone-dot, .aim-pill").forEach((el) => {
     el.addEventListener("click", () => {
       const zk = el.dataset.zone;
-      if (litZones.includes(zk) && litZones.length < 5) {
-        // Allow picking any unlit crystal cleanly
-        const unlit = ZONE_ORDER.find((z) => !litZones.includes(z));
-        if (unlit) {
-          selectZone(zk);
-          return;
-        }
+      if (litZones.includes(zk)) {
+        // Already earned a star on this crystal — must choose another unlit crystal
+        return;
       }
       selectZone(zk);
     });

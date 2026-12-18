@@ -112,6 +112,10 @@ class V3BackendAndPwaTests(unittest.TestCase):
         self.assertIn("getFloatTimeDomainData", noise_js)
         self.assertIn("enumerateDevices", noise_js)
 
+        arena_js = (ROOT_DIR / "static" / "js" / "arena.js").read_text(encoding="utf-8")
+        self.assertIn("pill.disabled = isLit", arena_js)
+        self.assertIn("if (litZones.includes(zk)) {", arena_js)
+
     def test_02_default_noise_threshold_65_and_full_range(self):
         s = self.m.get_settings()
         self.assertEqual(s["noise_threshold"], 65)

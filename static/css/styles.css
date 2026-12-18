@@ -566,17 +566,16 @@ button, input, select, textarea {
   fill: rgba(251, 191, 36, 0.36);
   stroke: #fbbf24;
   stroke-width: 2.5;
+  cursor: not-allowed;
 }
 
-.aim-pill.lit {
-  border-color: rgba(251, 191, 36, 0.65);
+.aim-pill.lit,
+.aim-pill:disabled {
+  border-color: rgba(251, 191, 36, 0.55);
   color: #fde68a;
   background: rgba(251, 191, 36, 0.16);
-}
-
-.aim-pill.lit.active {
-  background: var(--accent-gold);
-  color: #0b1320;
+  opacity: 0.78;
+  cursor: not-allowed;
 }
 
 .badge-stars {

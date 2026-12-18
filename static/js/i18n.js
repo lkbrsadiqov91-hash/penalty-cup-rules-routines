@@ -19,6 +19,7 @@ window.I18N = {
     zonePrepared: "🎒 Prepared",
     zoneRespect: "🤝 Respect",
     zoneTeamwork: "🌟 Teamwork",
+    crystalAlreadyLit: "Star already placed here — pick another crystal!",
     streakBadge: "🔥 {n}x Streak!",
 
     navDaily: "Daily Home Mission",
@@ -200,6 +201,7 @@ window.I18N = {
     zonePrepared: "🎒 Hazırlıq",
     zoneRespect: "🤝 Hörmət",
     zoneTeamwork: "🌟 Komanda",
+    crystalAlreadyLit: "Burada artıq ulduz var — başqa kristal seç!",
     streakBadge: "🔥 {n}x Seriya!",
 
     navDaily: "Gündəlik Ev Tapşırığı",
@@ -381,6 +383,7 @@ window.I18N = {
     zonePrepared: "🎒 Hazırlık",
     zoneRespect: "🤝 Saygı",
     zoneTeamwork: "🌟 Takım",
+    crystalAlreadyLit: "Burada zaten yıldız var — başka kristal seç!",
     streakBadge: "🔥 {n}x Seri!",
 
     navDaily: "Günlük Ev Görevi",
