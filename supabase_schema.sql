@@ -57,6 +57,7 @@ create table if not exists public.daily_shots (
     student_id text not null references public.students(id) on delete cascade,
     shot_date text not null,
     question_id text,
+    focus_zone text not null default 'prepared',
     lang text not null default 'en',
     submitted_answer text not null default '',
     is_correct boolean not null default false,

@@ -15,6 +15,7 @@
       available: false,
       todayShot: null,
       history: [],
+      litZones: [],
       secondsUntilUnlock: 0,
       nextUnlockIso: "",
       currentQuestion: null,
@@ -27,6 +28,9 @@
       p2Name: "",
       p1Shots: [],
       p2Shots: [],
+      p1LitZones: [],
+      p2LitZones: [],
+      isFinished: false,
       turnIndex: 0,
       usedQuestionIds: [],
       currentQuestion: null,
@@ -321,6 +325,7 @@
     state.daily.available = data.daily_available;
     state.daily.todayShot = data.today_shot || null;
     state.daily.history = data.history || [];
+    state.daily.litZones = data.lit_zones || [];
     state.daily.secondsUntilUnlock = data.seconds_until_unlock || 0;
     state.daily.nextUnlockIso = data.next_unlock_iso || "";
     renderDailyView();
@@ -378,6 +383,7 @@
       } else {
         state.daily.pitch.setBadge(s.name);
       }
+      state.daily.pitch.setLitZones(state.daily.litZones);
       state.daily.pitch.setStreak(computeStreak(state.daily.history.map((h) => h.scored_goal)));
     } else {
       badge.className = "badge badge-red";
@@ -426,19 +432,22 @@
 
     mountQuestionCard("daily", qBox, question, async (submittedAnswer) => {
       try {
+        const targetZone = state.daily.pitch.getNextAwardZone();
         const res = await api("/api/daily-shot/attempt", {
           method: "POST",
           body: JSON.stringify({
             question_id: question.id,
             submitted_answer: submittedAnswer,
             lang: window.getLang(),
+            focus_zone: targetZone,
           }),
         });
-        state.daily.pitch.animateRound(res.is_correct);
+        state.daily.pitch.animateRound(res.is_correct, targetZone);
         state.daily.student = res.student;
         state.daily.available = false;
         state.daily.todayShot = { scored_goal: res.scored_goal };
         state.daily.history = res.history || state.daily.history;
+        state.daily.litZones = res.lit_zones || state.daily.litZones;
         state.daily.pitch.setStreak(computeStreak(state.daily.history.map((h) => h.scored_goal)));
         state.daily.secondsUntilUnlock = res.seconds_until_unlock;
         state.daily.nextUnlockIso = res.next_unlock_iso;
@@ -484,9 +493,20 @@
     startDuelMatch();
   });
 
+  const CRYSTAL_SLOTS = [
+    { key: "kindness", icon: "💛", labelKey: "zoneKindness" },
+    { key: "listening", icon: "👂", labelKey: "zoneListening" },
+    { key: "prepared", icon: "🎒", labelKey: "zonePrepared" },
+    { key: "respect", icon: "🤝", labelKey: "zoneRespect" },
+    { key: "teamwork", icon: "🌟", labelKey: "zoneTeamwork" },
+  ];
+
   function startDuelMatch() {
     state.duel.p1Shots = [];
     state.duel.p2Shots = [];
+    state.duel.p1LitZones = [];
+    state.duel.p2LitZones = [];
+    state.duel.isFinished = false;
     state.duel.turnIndex = 0;
     state.duel.usedQuestionIds = [];
     document.getElementById("duelSetupCard").classList.add("hidden");
@@ -506,58 +526,62 @@
       }
       return;
     }
-    renderDuelScoreboard();
+    renderDuelScoreboard(false);
     const nextBtn = document.getElementById("duelNextBtn");
     if (nextBtn) {
       nextBtn.textContent =
-        state.duel.turnIndex >= 10 ? window.t("finishDuelBtn") : window.t("nextTurnBtn");
+        state.duel.isFinished ? window.t("finishDuelBtn") : window.t("nextTurnBtn");
     }
   }
 
-  function renderDuelScoreboard() {
-    const p1Goals = state.duel.p1Shots.filter(Boolean).length;
-    const p2Goals = state.duel.p2Shots.filter(Boolean).length;
+  function renderDuelScoreboard(syncArenaBoard = true) {
+    const p1Goals = state.duel.p1LitZones.length;
+    const p2Goals = state.duel.p2LitZones.length;
     const isP1Turn = state.duel.turnIndex % 2 === 0;
     const shotNum = Math.floor(state.duel.turnIndex / 2) + 1;
 
-    document.getElementById("duelP1Name").textContent = state.duel.p1Name;
-    document.getElementById("duelP2Name").textContent = state.duel.p2Name;
+    document.getElementById("duelP1Name").textContent = `${state.duel.p1Name} (${p1Goals}/5 ⭐)`;
+    document.getElementById("duelP2Name").textContent = `${state.duel.p2Name} (${p2Goals}/5 ⭐)`;
     document.getElementById("duelScoreCenter").textContent = `${p1Goals} : ${p2Goals}`;
-    document.getElementById("duelP1Card").classList.toggle("active-turn", isP1Turn);
-    document.getElementById("duelP2Card").classList.toggle("active-turn", !isP1Turn);
+    document.getElementById("duelP1Card").classList.toggle("active-turn", isP1Turn && !state.duel.isFinished);
+    document.getElementById("duelP2Card").classList.toggle("active-turn", !isP1Turn && !state.duel.isFinished);
 
-    const renderDots = (arr) => {
-      let html = "";
-      for (let i = 0; i < 5; i++) {
-        if (i < arr.length) {
-          html += `<span class="shot-dot ${arr[i] ? "goal" : "miss"}">${arr[i] ? "⭐" : "🛡️"}</span>`;
-        } else {
-          html += `<span class="shot-dot">${i + 1}</span>`;
-        }
-      }
-      return html;
-    };
-    document.getElementById("duelP1Dots").innerHTML = renderDots(state.duel.p1Shots);
-    document.getElementById("duelP2Dots").innerHTML = renderDots(state.duel.p2Shots);
+    const renderCrystalDots = (litArr) =>
+      CRYSTAL_SLOTS.map((c) => {
+        const isLit = litArr.includes(c.key);
+        return `<span class="shot-dot ${isLit ? "goal" : ""}" title="${escapeAttr(window.t(c.labelKey))}">${isLit ? "⭐" : c.icon}</span>`;
+      }).join("");
+    document.getElementById("duelP1Dots").innerHTML = renderCrystalDots(state.duel.p1LitZones);
+    document.getElementById("duelP2Dots").innerHTML = renderCrystalDots(state.duel.p2LitZones);
 
     const activeName = isP1Turn ? state.duel.p1Name : state.duel.p2Name;
     const activeArr = isP1Turn ? state.duel.p1Shots : state.duel.p2Shots;
-    document.getElementById("duelTurnBanner").textContent = window.t("duelTurnBanner", {
-      name: activeName,
-      shot: Math.min(5, shotNum),
-    });
-    if (state.duel.pitch) {
-      state.duel.pitch.setBadge(`${activeName} (${Math.min(5, shotNum)}/5)`);
+    const activeLit = isP1Turn ? state.duel.p1LitZones : state.duel.p2LitZones;
+
+    if (state.duel.isFinished) {
+      const winnerName = p1Goals >= 5 ? state.duel.p1Name : state.duel.p2Name;
+      document.getElementById("duelTurnBanner").textContent = `🏆 ${window.t("winnerBanner", { name: winnerName })}`;
+    } else {
+      document.getElementById("duelTurnBanner").textContent = window.t("duelTurnBanner", {
+        name: activeName,
+        shot: shotNum,
+        stars: activeLit.length,
+      });
+    }
+
+    if (state.duel.pitch && syncArenaBoard) {
+      state.duel.pitch.setBadge(`${activeName} • #${shotNum}`);
+      state.duel.pitch.setLitZones(activeLit);
       state.duel.pitch.setStreak(computeStreak([...activeArr].reverse()));
     }
   }
 
   async function loadNextDuelTurn() {
-    if (state.duel.turnIndex >= 10) {
+    if (state.duel.isFinished) {
       showDuelSummary();
       return;
     }
-    renderDuelScoreboard();
+    renderDuelScoreboard(true);
     state.duel.pitch.reset();
     document.getElementById("duelNextWrap").classList.add("hidden");
     const qBox = document.getElementById("duelQuestionContainer");
@@ -598,15 +622,25 @@
         alert(window.t("offlineBanner"));
         return null;
       }
-      state.duel.pitch.animateRound(res.is_correct);
-      if (state.duel.turnIndex % 2 === 0) {
-        state.duel.p1Shots.push(res.is_correct);
-        state.duel.pitch.setStreak(computeStreak([...state.duel.p1Shots].reverse()));
-      } else {
-        state.duel.p2Shots.push(res.is_correct);
-        state.duel.pitch.setStreak(computeStreak([...state.duel.p2Shots].reverse()));
+
+      const isP1 = state.duel.turnIndex % 2 === 0;
+      const litList = isP1 ? state.duel.p1LitZones : state.duel.p2LitZones;
+      const shotList = isP1 ? state.duel.p1Shots : state.duel.p2Shots;
+      const awardZone = state.duel.pitch.getNextAwardZone();
+
+      if (res.is_correct && !litList.includes(awardZone)) {
+        litList.push(awardZone);
       }
-      state.duel.turnIndex += 1;
+      shotList.push(res.is_correct);
+
+      state.duel.pitch.animateRound(res.is_correct, awardZone);
+      state.duel.pitch.setStreak(computeStreak([...shotList].reverse()));
+
+      if (litList.length >= 5) {
+        state.duel.isFinished = true;
+      } else {
+        state.duel.turnIndex += 1;
+      }
 
       renderDuelDynamicLabels();
       document.getElementById("duelNextWrap").classList.remove("hidden");
@@ -619,8 +653,8 @@
   function showDuelSummary() {
     document.getElementById("duelArena").classList.add("hidden");
     document.getElementById("duelSummaryCard").classList.remove("hidden");
-    const p1Goals = state.duel.p1Shots.filter(Boolean).length;
-    const p2Goals = state.duel.p2Shots.filter(Boolean).length;
+    const p1Goals = state.duel.p1LitZones.length;
+    const p2Goals = state.duel.p2LitZones.length;
     const winnerEl = document.getElementById("duelWinnerHeadline");
     if (p1Goals > p2Goals) {
       winnerEl.textContent = `🏆 ${window.t("winnerBanner", { name: state.duel.p1Name })}`;
@@ -629,7 +663,7 @@
     } else {
       winnerEl.textContent = `🤝 ${window.t("drawBanner")}`;
     }
-    document.getElementById("duelFinalScore").textContent = `${state.duel.p1Name} ${p1Goals} — ${p2Goals} ${state.duel.p2Name}`;
+    document.getElementById("duelFinalScore").textContent = `${state.duel.p1Name} ${p1Goals} ⭐ — ⭐ ${p2Goals} ${state.duel.p2Name}`;
   }
 
   document.getElementById("duelRematchBtn").addEventListener("click", startDuelMatch);

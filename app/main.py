@@ -122,10 +122,14 @@ class QuestionIn(BaseModel):
     explanation_i18n: I18nText = Field(default_factory=I18nText)
 
 
+FOCUS_ZONES = ("kindness", "listening", "prepared", "respect", "teamwork")
+
+
 class DailyShotAttemptIn(BaseModel):
     question_id: str = Field(min_length=1)
     submitted_answer: str = Field(default="", max_length=240)
     lang: Literal["en", "az", "tr"] = "en"
+    focus_zone: str = Field(default="prepared", max_length=24)
 
 
 class ShotCheckIn(BaseModel):
@@ -220,7 +224,26 @@ def _build_student_payload(student: dict) -> dict:
     rank_entry = next((r for r in leaderboard if r["id"] == student["id"]), None)
     shots_today = store.get_daily_shots_for_date(ctx["today_date"])
     today_shot = shots_today.get(student["id"])
-    history = store.get_student_shot_history(student["id"], limit=10)
+    history = store.get_student_shot_history(student["id"], limit=30)
+
+    # Compute current 5-crystal cycle lit zones (oldest-to-newest)
+    lit_zones: List[str] = []
+    for h in reversed(history):
+        if h.get("scored_goal"):
+            z = h.get("focus_zone") or "prepared"
+            if z not in FOCUS_ZONES:
+                z = "prepared"
+            if z not in lit_zones:
+                lit_zones.append(z)
+            else:
+                # If same zone was picked twice, light next unlit crystal
+                nxt = next((fz for fz in FOCUS_ZONES if fz not in lit_zones), None)
+                if nxt:
+                    lit_zones.append(nxt)
+            if len(lit_zones) >= len(FOCUS_ZONES):
+                # Keep full 5/5 if today was the 5th star; otherwise start next cycle
+                if not today_shot or h.get("shot_date") != ctx["today_date"]:
+                    lit_zones = []
 
     return {
         "student": {
@@ -236,7 +259,8 @@ def _build_student_payload(student: dict) -> dict:
         },
         "daily_available": today_shot is None,
         "today_shot": today_shot,
-        "history": history,
+        "history": history[:10],
+        "lit_zones": lit_zones,
         **ctx,
     }
 
@@ -425,6 +449,7 @@ def attempt_daily_shot(
         question["format"], body.submitted_answer, question["correct_answer_i18n"], lang=body.lang
     )
 
+    zone = body.focus_zone if body.focus_zone in FOCUS_ZONES else "prepared"
     try:
         updated_student = store.record_daily_shot(
             student_id=sess["user_id"],
@@ -433,6 +458,7 @@ def attempt_daily_shot(
             lang=body.lang,
             submitted_answer=body.submitted_answer,
             is_correct=is_correct,
+            focus_zone=zone,
         )
     except AlreadyShotTodayError:
         raise HTTPException(

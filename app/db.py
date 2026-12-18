@@ -141,6 +141,7 @@ class BaseStore:
         lang: str,
         submitted_answer: str,
         is_correct: bool,
+        focus_zone: str = "prepared",
     ) -> Dict[str, Any]:
         raise NotImplementedError
 
@@ -313,6 +314,7 @@ class SQLiteStore(BaseStore):
                     student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
                     shot_date TEXT NOT NULL,
                     question_id TEXT,
+                    focus_zone TEXT NOT NULL DEFAULT 'prepared',
                     lang TEXT NOT NULL DEFAULT 'en',
                     submitted_answer TEXT NOT NULL DEFAULT '',
                     is_correct INTEGER NOT NULL DEFAULT 0,
@@ -329,6 +331,14 @@ class SQLiteStore(BaseStore):
                 );
                 """
             )
+            ds_cols = {
+                r["name"]
+                for r in conn.execute("PRAGMA table_info(daily_shots)").fetchall()
+            }
+            if "focus_zone" not in ds_cols:
+                conn.execute(
+                    "ALTER TABLE daily_shots ADD COLUMN focus_zone TEXT NOT NULL DEFAULT 'prepared'"
+                )
             now = datetime.now(settings.timezone).isoformat()
             conn.execute(
                 "INSERT OR IGNORE INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)",
@@ -701,6 +711,7 @@ class SQLiteStore(BaseStore):
                 {
                     "id": r["id"],
                     "shot_date": r["shot_date"],
+                    "focus_zone": r["focus_zone"] if "focus_zone" in r.keys() else "prepared",
                     "lang": r["lang"],
                     "submitted_answer": r["submitted_answer"],
                     "is_correct": bool(r["is_correct"]),
@@ -718,6 +729,7 @@ class SQLiteStore(BaseStore):
         lang: str,
         submitted_answer: str,
         is_correct: bool,
+        focus_zone: str = "prepared",
     ) -> Dict[str, Any]:
         now = datetime.now(settings.timezone).isoformat()
         with self._lock, self._connect() as conn:
@@ -740,14 +752,15 @@ class SQLiteStore(BaseStore):
             conn.execute(
                 """
                 INSERT INTO daily_shots (
-                    id, student_id, shot_date, question_id, lang, submitted_answer, is_correct, scored_goal, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    id, student_id, shot_date, question_id, focus_zone, lang, submitted_answer, is_correct, scored_goal, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     shot_id,
                     student_id,
                     shot_date,
                     question_id,
+                    focus_zone or "prepared",
                     lang,
                     submitted_answer,
                     1 if is_correct else 0,
@@ -1176,25 +1189,26 @@ class SupabaseStore(BaseStore):
         resp.raise_for_status()
         return resp.json()
 
-    def record_daily_shot(self, student_id: str, shot_date: str, question_id: str, lang: str, submitted_answer: str, is_correct: bool) -> Dict[str, Any]:
+    def record_daily_shot(self, student_id: str, shot_date: str, question_id: str, lang: str, submitted_answer: str, is_correct: bool, focus_zone: str = "prepared") -> Dict[str, Any]:
         student = self.get_student_by_id(student_id)
         if not student:
             raise NotFoundError("Student not found")
-        ins = self._req(
-            "POST",
-            "daily_shots",
-            json_body={
-                "id": f"shot-{uuid.uuid4().hex[:12]}",
-                "student_id": student_id,
-                "shot_date": shot_date,
-                "question_id": question_id,
-                "lang": lang,
-                "submitted_answer": submitted_answer,
-                "is_correct": bool(is_correct),
-                "scored_goal": bool(is_correct),
-                "created_at": datetime.now(settings.timezone).isoformat(),
-            },
-        )
+        payload = {
+            "id": f"shot-{uuid.uuid4().hex[:12]}",
+            "student_id": student_id,
+            "shot_date": shot_date,
+            "question_id": question_id,
+            "focus_zone": focus_zone or "prepared",
+            "lang": lang,
+            "submitted_answer": submitted_answer,
+            "is_correct": bool(is_correct),
+            "scored_goal": bool(is_correct),
+            "created_at": datetime.now(settings.timezone).isoformat(),
+        }
+        ins = self._req("POST", "daily_shots", json_body=payload)
+        if ins.status_code == 400 and "focus_zone" in ins.text:
+            payload.pop("focus_zone", None)
+            ins = self._req("POST", "daily_shots", json_body=payload)
         if ins.status_code == 409 or (ins.status_code >= 400 and "23505" in ins.text):
             raise AlreadyShotTodayError("Daily shot already used for today")
         ins.raise_for_status()

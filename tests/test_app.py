@@ -178,17 +178,19 @@ class V3BackendAndPwaTests(unittest.TestCase):
         self.assertTrue(login1["daily_available"])
         s1_sess = self.m.require_student_session(f"Bearer {login1['token']}")
 
-        # Student 1 answers q-err-01 (blue tray) in English with punctuation
+        # Student 1 answers q-err-01 (blue tray) in English with punctuation & chooses 'kindness' crystal
         shot1 = self.m.attempt_daily_shot(
             self.m.DailyShotAttemptIn(
                 question_id="q-err-01",
                 submitted_answer="  In the Blue Tray! ",
                 lang="en",
+                focus_zone="kindness",
             ),
             sess=s1_sess,
         )
         self.assertTrue(shot1["scored_goal"])
         self.assertEqual(shot1["student"]["season_goals"], 1)
+        self.assertIn("kindness", shot1["lit_zones"])
         self.assertFalse(shot1["daily_available"])
 
         with self.assertRaises(HTTPException) as dup_ctx:

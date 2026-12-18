@@ -562,6 +562,29 @@ button, input, select, textarea {
   stroke-width: 2.5;
 }
 
+.aim-zone-dot.lit {
+  fill: rgba(251, 191, 36, 0.36);
+  stroke: #fbbf24;
+  stroke-width: 2.5;
+}
+
+.aim-pill.lit {
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.16);
+}
+
+.aim-pill.lit.active {
+  background: var(--accent-gold);
+  color: #0b1320;
+}
+
+.badge-stars {
+  background: rgba(251, 191, 36, 0.22);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+}
+
 .aim-bar {
   display: flex;
   flex-wrap: wrap;
